@@ -232,27 +232,13 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-actuator</artifactId>
     </dependency>
-    <dependency>
-      <groupId>org.example</groupId>
-      <artifactId>Cally-Mobile-Chat-Service</artifactId>
-      <version>1.0-SNAPSHOT</version>
-    </dependency>
 
-    <dependency>
-      <groupId>io.github.openfeign</groupId>
-      <artifactId>feign-core</artifactId>
-      <version>9.1.0</version>
-      <scope>compile</scope>
-    </dependency>
-
-    <!-- Source: https://mvnrepository.com/artifact/io.github.openfeign/feign-httpclient -->
     <dependency>
       <groupId>io.github.openfeign</groupId>
       <artifactId>feign-httpclient</artifactId>
       <version>13.11</version>
       <scope>compile</scope>
     </dependency>
-    <!-- Feign -->
     <dependency>
       <groupId>org.springframework.cloud</groupId>
       <artifactId>spring-cloud-starter-openfeign</artifactId>
