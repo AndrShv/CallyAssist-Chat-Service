@@ -13,4 +13,5 @@ public class ChatApplication {
     public static void main(String[] args) {
         SpringApplication.run(ChatApplication.class, args);
     }
+    // docker exec -it chat-cally-mobile-service-mysql mysql -u root -p
 }
