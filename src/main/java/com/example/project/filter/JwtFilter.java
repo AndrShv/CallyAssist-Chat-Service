@@ -1,6 +1,7 @@
 package com.example.project.filter;
 
 import com.example.project.util.JwtUtil;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,7 +19,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -29,69 +29,105 @@ public class JwtFilter extends OncePerRequestFilter {
     private final JwtUtil jwtUtil;
 
     @Override
-    protected void doFilterInternal(
-            HttpServletRequest request,
-            HttpServletResponse response,
-            FilterChain filterChain
-    ) throws ServletException, IOException {
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+            throws ServletException, IOException {
 
-        String token = extractToken(request);
+        String token = extractJwtFromRequest(request);
+        String email = null;
 
-        if (token != null && jwtUtil.validateToken(token)) {
+        log.debug("Processing request: {} {}", request.getMethod(), request.getRequestURI());
+        log.debug("Token found: {}", token != null ? "YES (first 20 chars: " + token.substring(0, Math.min(20, token.length())) + "...)" : "NO");
+
+        if (token != null) {
             try {
-                String email   = jwtUtil.getEmailFromToken(token);
-                UUID userId    = jwtUtil.getUserIdFromToken(token);
-                List<String> roles = jwtUtil.getAuthoritiesFromToken(token);
-
-                List<SimpleGrantedAuthority> authorities = roles.stream()
-                        .map(SimpleGrantedAuthority::new)
-                        .collect(Collectors.toList());
-
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(
-                                userId.toString(), null, authorities);
-
-                auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                UsernamePasswordAuthenticationToken authWithEmail =
-                        new UsernamePasswordAuthenticationToken(
-                                userId.toString(), email, authorities);
-                authWithEmail.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
-                SecurityContextHolder.getContext().setAuthentication(authWithEmail);
-
-                log.debug("JWT auth: userId={}, email={}, roles={}", userId, email, roles);
+                if (jwtUtil.validateToken(token)) {
+                    email = jwtUtil.getEmailFromToken(token);
+                    log.debug("Token is valid. Email: {}", email);
+                } else {
+                    log.warn("Token validation failed");
+                }
             } catch (Exception e) {
-                log.error("JWT processing error: {}", e.getMessage());
+                log.error("Error validating token: {}", e.getMessage());
+                token = null;
             }
+        } else {
+            log.warn("No JWT token found in request");
+        }
+
+        if (email != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            List<String> authorities = jwtUtil.getAuthoritiesFromToken(token);
+            String userId = jwtUtil.getUserIdFromToken(token).toString();
+
+            List<SimpleGrantedAuthority> grantedAuthorities = authorities.stream()
+                    .map(role -> new SimpleGrantedAuthority(
+                            role.startsWith("ROLE_") ? role : "ROLE_" + role))
+                    .collect(Collectors.toList());
+
+            log.debug("User from token: {}, userId: {}, authorities: {}", email, userId, grantedAuthorities);
+
+            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                    userId, token, grantedAuthorities);
+
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            log.info("✅ Authentication set for user: {} (userId: {}) with roles: {}", email, userId, grantedAuthorities);
+        }else if (email == null) {
+            log.warn("❌ Email is null, authentication not set");
+        } else {
+            log.debug("Authentication already exists in context");
         }
 
         filterChain.doFilter(request, response);
     }
 
-    private String extractToken(HttpServletRequest request) {
-        String bearer = request.getHeader("Authorization");
-        if (StringUtils.hasText(bearer) && bearer.startsWith("Bearer ")) {
-            return bearer.substring(7);
+    private String extractJwtFromRequest(HttpServletRequest request) {
+        String bearerToken = request.getHeader("Authorization");
+        log.debug("Authorization header: {}", bearerToken != null ? bearerToken.substring(0, Math.min(30, bearerToken.length())) + "..." : "null");
+
+        if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
+            String token = bearerToken.substring(7);
+            log.debug("Extracted token from Bearer header");
+            return token;
         }
+
         if (request.getCookies() != null) {
+            log.debug("Checking cookies for JWT...");
             return Arrays.stream(request.getCookies())
-                    .filter(c -> "jwt".equals(c.getName()))
-                    .map(jakarta.servlet.http.Cookie::getValue)
+                    .filter(cookie -> {
+                        log.debug("Cookie found: {} = {}", cookie.getName(), cookie.getValue().substring(0, Math.min(20, cookie.getValue().length())) + "...");
+                        return "jwt".equals(cookie.getName());
+                    })
+                    .map(cookie -> {
+                        log.debug("JWT cookie found!");
+                        return cookie.getValue();
+                    })
                     .findFirst()
                     .orElse(null);
         }
 
+        log.debug("No cookies in request");
         return null;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI();
-        return path.startsWith("/api/auth/login")
-                || path.startsWith("/api/auth/register")
-                || path.startsWith("/actuator/")
-                || path.startsWith("/swagger-ui/")
-                || path.startsWith("/v3/api-docs/");
+
+        boolean shouldSkip =
+                path.startsWith("/auth/") ||
+                        path.startsWith("/oauth2/") ||
+                        path.startsWith("/actuator/") ||
+                        path.startsWith("/css/") ||
+                        path.startsWith("/js/") ||
+                        path.startsWith("/images/") ||
+                        path.startsWith("/webjars/") ||
+                        path.equals("/favicon.ico");
+
+        if (path.startsWith("/actuator/")) {
+            log.info("🔥 ACTUATOR PATH DETECTED: {}, skipping filter", path);
+        }
+
+        log.debug("Path: {}, shouldNotFilter: {}", path, shouldSkip);
+        return shouldSkip;
     }
 }

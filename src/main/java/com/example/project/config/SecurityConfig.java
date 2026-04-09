@@ -30,6 +30,7 @@ public class SecurityConfig {
     private String redirectUri;
 
     private static final String[] PUBLIC = {
+            "/api/auth/subscription/**",
             "/api/auth/register",
             "/api/auth/login",
             "/api/auth/oauth2/token",
@@ -38,6 +39,10 @@ public class SecurityConfig {
             "/actuator/**",
             "/swagger-ui/**",
             "/v3/api-docs/**",
+            "/api/chat/**",
+            "/api/subscription/**",
+            "/api/chat-message/**",
+             "/api/feedback/**"
     };
 
     @Bean
@@ -49,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+               .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }

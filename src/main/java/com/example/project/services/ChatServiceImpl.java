@@ -50,7 +50,6 @@ public class ChatServiceImpl implements ChatService {
         LocalDateTime now = LocalDateTime.now();
 
         Chat chat = Chat.builder()
-                .id(UUID.randomUUID())
                 .title(request.getTitle())
                 .userId(userId)
                 .subscriptionPlan(subscriptionInfo.getSubscriptionPlan())
@@ -58,7 +57,6 @@ public class ChatServiceImpl implements ChatService {
                 .createdAt(now)
                 .updatedAt(now)
                 .isArchived(false)
-                .messages(new ArrayList<>())
                 .build();
 
         Chat savedChat = chatRepository.save(chat);
@@ -295,9 +293,12 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private void validateChatCreationPermissions(UserResponseDTO currentUser) {
-        if (currentUser.getToken() == null || currentUser.getToken().isBlank()) {
-            log.error("Current user token is null or blank");
-            throw new UnauthorizedException("JWT истёк");
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String token = (auth != null) ? (String) auth.getCredentials() : null;
+
+        if (token == null || token.isBlank()) {
+            log.error("Current user token is null or blank in SecurityContext");
+            throw new UnauthorizedException("JWT missing or expired");
         }
 
         if (currentUser.getId() == null || currentUser.getId().isBlank()) {

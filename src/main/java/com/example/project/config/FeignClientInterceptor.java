@@ -23,14 +23,11 @@ public class FeignClientInterceptor implements RequestInterceptor {
 
     @Override
     public void apply(RequestTemplate template) {
-        String token = getJwtFromHeader();
+        String token = getJwtFromSecurityContext();
 
-        if (token == null) {
-            token = getJwtFromCookie();
-        }
-        if (token == null) {
-            token = getOAuth2Token();
-        }
+        if (token == null) token = getJwtFromHeader();
+        if (token == null) token = getJwtFromCookie();
+        if (token == null) token = getOAuth2Token();
 
         if (token != null) {
             template.header("Authorization", "Bearer " + token);
@@ -104,6 +101,15 @@ public class FeignClientInterceptor implements RequestInterceptor {
             }
         } catch (Exception e) {
             log.warn("Failed to get JWT from header: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    private String getJwtFromSecurityContext() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null && auth.getCredentials() instanceof String credentials) {
+            log.debug("Using JWT from SecurityContext credentials");
+            return credentials;
         }
         return null;
     }
