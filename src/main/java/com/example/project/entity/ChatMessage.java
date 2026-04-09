@@ -24,8 +24,9 @@ public class ChatMessage {
     @Column(name = "id", columnDefinition = "BINARY(16)", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "chat_id", columnDefinition = "BINARY(16)", nullable = false)
-    private UUID chatId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chat_id", nullable = false)
+    private Chat chat;
 
     @Column(name = "message", columnDefinition = "TEXT", nullable = false)
     private String message;
