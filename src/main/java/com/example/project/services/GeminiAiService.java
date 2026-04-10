@@ -6,6 +6,8 @@ import com.google.genai.types.GenerateContentResponse;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.retry.annotation.Backoff;
+import org.springframework.retry.annotation.Retryable;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -33,6 +35,11 @@ public class GeminiAiService implements AiService {
     }
 
     @Override
+    @Retryable(
+            retryFor = { com.google.genai.errors.ServerException.class },
+            maxAttempts = 3,
+            backoff = @Backoff(delay = 2000)
+    )
     public String generateReply(String userMessage) {
         log.info("Sending message to Gemini: {}", userMessage);
 

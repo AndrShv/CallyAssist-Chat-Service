@@ -3,6 +3,7 @@ package com.example.project.entity;
 import com.example.project.enums.MessageCircumstances;
 import com.example.project.enums.MessageStatus;
 import com.example.project.enums.MessageType;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
@@ -50,5 +51,6 @@ public class ChatMessage {
     private UUID userId;
 
     @Column(name = "created_at", nullable = false)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
     private LocalDateTime createdAt;
 }

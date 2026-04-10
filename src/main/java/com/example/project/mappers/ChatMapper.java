@@ -21,7 +21,7 @@ public class ChatMapper {
                         chat.getMessages() == null ? null :
                                 chat.getMessages()
                                 .stream()
-                                .map(com.example.project.mapper.ChatMessageMapper::toDTO)
+                                .map(com.example.project.mappers.ChatMessageMapper::toDTO)
                                 .collect(Collectors.toList())
                 )
                 .build();
@@ -41,7 +41,7 @@ public class ChatMapper {
                         dto.getMessages() == null ? null :
                                 dto.getMessages()
                                 .stream()
-                                .map(com.example.project.mapper.ChatMessageMapper::toEntity)
+                                .map(com.example.project.mappers.ChatMessageMapper::toEntity)
                                 .collect(Collectors.toList())
                 )
                 .build();
