@@ -50,9 +50,16 @@ public class ChatRestController {
     }
 
     @GetMapping("/user/{userId}/all")
-    public ResponseEntity<List<ChatDTO>> getAllChatsByUserId(@PathVariable UUID userId) {
+    public ResponseEntity<List<ChatDTO>> getAllChatsByUserId(@PathVariable String userId) {
+
+        if (userId == null || userId.isBlank() || userId.equals("all")) {
+            throw new IllegalArgumentException("Invalid userId: " + userId);
+        }
+
         log.info("REST request to get all chats for userId: {}", userId);
-        return ResponseEntity.ok(chatService.getAllChatsByUserId(userId));
+        UUID userUUID = UUID.fromString(userId);
+
+        return ResponseEntity.ok(chatService.getAllChatsByUserId(userUUID));
     }
 
     @GetMapping("/user/{userId}/archived")

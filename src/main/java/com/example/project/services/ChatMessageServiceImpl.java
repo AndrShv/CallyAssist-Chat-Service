@@ -55,5 +55,4 @@ public class ChatMessageServiceImpl implements ChatMsgService {
                 .map(ChatMessageMapper::toDTO)
                 .toList();
     }
-//c7782598-abed-457b-9558-aeb01c32decb
 }
