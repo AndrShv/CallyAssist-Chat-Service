@@ -3,6 +3,7 @@ package com.example.project.entity;
 import com.example.project.enums.MessageCircumstances;
 import com.example.project.enums.MessageStatus;
 import com.example.project.enums.MessageType;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
@@ -24,8 +25,9 @@ public class ChatMessage {
     @Column(name = "id", columnDefinition = "BINARY(16)", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "chat_id", columnDefinition = "BINARY(16)", nullable = false)
-    private UUID chatId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "chat_id", nullable = false)
+    private Chat chat;
 
     @Column(name = "message", columnDefinition = "TEXT", nullable = false)
     private String message;
@@ -49,5 +51,6 @@ public class ChatMessage {
     private UUID userId;
 
     @Column(name = "created_at", nullable = false)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
     private LocalDateTime createdAt;
 }
