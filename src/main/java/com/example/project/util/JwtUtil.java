@@ -66,6 +66,7 @@ public class JwtUtil {
             getClaims(token);
             return true;
         } catch (Exception e) {
+            System.out.println("JWT error: " + e.getMessage());
             return false;
         }
     }

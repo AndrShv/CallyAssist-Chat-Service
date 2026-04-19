@@ -23,17 +23,21 @@ public class FeignClientInterceptor implements RequestInterceptor {
 
     @Override
     public void apply(RequestTemplate template) {
-        String token = getJwtFromSecurityContext();
 
-        if (token == null) token = getJwtFromHeader();
-        if (token == null) token = getJwtFromCookie();
-        if (token == null) token = getOAuth2Token();
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
-        if (token != null) {
+        if (auth == null) {
+            log.warn("No SecurityContext authentication");
+            return;
+        }
+
+        Object credentials = auth.getCredentials();
+
+        if (credentials instanceof String token && !token.isBlank()) {
             template.header("Authorization", "Bearer " + token);
-            log.debug("Added Authorization header to Feign request");
+            log.debug("Feign Authorization header added");
         } else {
-            log.warn("No authentication token found for Feign request");
+            log.warn("No JWT in authentication credentials");
         }
     }
 

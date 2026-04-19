@@ -7,6 +7,7 @@ import com.example.project.dto.SubscriptionInfoDTO;
 import com.example.project.dto.UserResponseDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.UUID;
@@ -18,8 +19,9 @@ public interface AuthClient {
     UserResponseDTO getCurrentUser();
 
     @GetMapping("/api/auth/subscription")
-    SubscriptionInfoDTO getSubscriptionInfo(@RequestParam("userId") UUID userId);
-
+    SubscriptionInfoDTO getSubscriptionInfo(
+            @RequestParam("userId") UUID userId
+    );
 
 
 }

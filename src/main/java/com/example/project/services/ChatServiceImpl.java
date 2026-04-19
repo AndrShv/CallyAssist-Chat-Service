@@ -37,7 +37,6 @@ public class ChatServiceImpl implements ChatService {
     public ChatDTO createChat(ChatDTO request) {
         log.debug("Creating chat: {}", request);
         validateChatRequest(request);
-
         UserResponseDTO currentUser = getAuthenticatedUser();
         validateChatCreationPermissions(currentUser);
 
@@ -71,14 +70,13 @@ public class ChatServiceImpl implements ChatService {
     public ChatDTO updateChat(ChatDTO chatDTO) {
         log.debug("Updating chat: {}", chatDTO);
         validateChatRequest(chatDTO);
-
         UserResponseDTO currentUser = getAuthenticatedUser();
         validateChatCreationPermissions(currentUser);
 
         Chat existingChat = getOwnedOrAdminChat(chatDTO.getId(), currentUser);
         log.info("Updating chat with userId {}", currentUser.getId());
 
-        SubscriptionInfoDTO subscriptionInfo = authClient.getSubscriptionInfo(parseUserId(currentUser.getId()));
+        SubscriptionInfoDTO subscriptionInfo =  authClient.getSubscriptionInfo(UUID.fromString(currentUser.getId()));
         validateUserSubscription(subscriptionInfo);
 
         existingChat.setTitle(chatDTO.getTitle());
@@ -293,14 +291,6 @@ public class ChatServiceImpl implements ChatService {
     }
 
     private void validateChatCreationPermissions(UserResponseDTO currentUser) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        String token = (auth != null) ? (String) auth.getCredentials() : null;
-
-        if (token == null || token.isBlank()) {
-            log.error("Current user token is null or blank in SecurityContext");
-            throw new UnauthorizedException("JWT missing or expired");
-        }
-
         if (currentUser.getId() == null || currentUser.getId().isBlank()) {
             log.error("Current user ID is null or blank");
             throw new NotFoundUserByIdException("Пользователь не найден");

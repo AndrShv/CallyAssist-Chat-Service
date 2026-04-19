@@ -31,6 +31,9 @@ public class JwtFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
+        SecurityContextHolder.setStrategyName(
+                SecurityContextHolder.MODE_THREADLOCAL
+        );
 
         String token = extractJwtFromRequest(request);
         String email = null;
@@ -66,7 +69,10 @@ public class JwtFilter extends OncePerRequestFilter {
             log.debug("User from token: {}, userId: {}, authorities: {}", email, userId, grantedAuthorities);
 
             UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                    userId, token, grantedAuthorities);
+                    userId,
+                    token,
+                    grantedAuthorities
+            );
 
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authentication);
