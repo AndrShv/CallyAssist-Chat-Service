@@ -2,6 +2,7 @@ package com.example.project.entity;
 
 import com.example.project.enums.ChatCircumstances;
 import com.example.project.enums.SubscriptionPlan;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.GenericGenerator;
@@ -20,9 +21,7 @@ import java.util.UUID;
 public class Chat {
 
     @Id
-    @GeneratedValue(generator = "UUID")
-    @GenericGenerator(name = "UUID", strategy = "org.hibernate.id.UUIDGenerator")
-    @Column(name = "id", columnDefinition = "BINARY(16)", updatable = false, nullable = false)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "title", columnDefinition = "TEXT", nullable = false, length = 255)
@@ -36,9 +35,11 @@ public class Chat {
     private SubscriptionPlan subscriptionPlan;
 
     @Column(name = "created_at", nullable = false)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm")
     private LocalDateTime updatedAt;
 
     @Enumerated(EnumType.STRING)
