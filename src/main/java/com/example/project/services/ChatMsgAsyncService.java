@@ -1,5 +1,6 @@
 package com.example.project.services;
 
+import com.example.project.clients.AiServiceClient;
 import com.example.project.clients.AuthClient;
 import com.example.project.dto.ChatMessageDTO;
 import com.example.project.dto.UserResponseDTO;
@@ -11,12 +12,12 @@ import com.example.project.enums.MessageType;
 import com.example.project.exceptions.ChatIsArchivedException;
 import com.example.project.exceptions.ChatNotFoundExceptions;
 import com.example.project.exceptions.UnauthorizedException;
-import com.example.project.interfaces.AiService;
 import com.example.project.mappers.ChatMessageMapper;
 import com.example.project.repository.ChatMessageRepository;
 import com.example.project.repository.ChatRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -37,8 +38,7 @@ public class ChatMsgAsyncService {
     private final AuthClient authClient;
     private final ChatRepository chatRepository;
     private final ChatMessageRepository chatMessageRepository;
-    private final AiService aiService;
-
+    private final AiServiceClient aiServiceClient;
 
     @Transactional
     public ChatMessageDTO sendMessage(ChatMessageDTO request) {
@@ -78,16 +78,25 @@ public class ChatMsgAsyncService {
     }
 
     private void sendAiResponseAsync(UUID chatId, String userText, UUID userId) {
+        String token = (String) SecurityContextHolder.getContext().getAuthentication().getCredentials();
+
         CompletableFuture.runAsync(() -> {
-            log.info("Starting Async AI generation on Virtual Thread for chat {}", chatId);
+            log.info("Starting Async AI generation for chat {}", chatId);
             try {
-                String aiReply = aiService.generateReply(userText);
+                UsernamePasswordAuthenticationToken auth =
+                        new UsernamePasswordAuthenticationToken(userId.toString(), token, null);
+                SecurityContextHolder.getContext().setAuthentication(auth);
+
+
+                String aiReply = aiServiceClient.generateReply(userText, userId);
 
                 saveAssistantMessage(chatId, aiReply, userId);
 
                 log.info("Async AI response successfully saved for chat {}", chatId);
             } catch (Exception e) {
                 log.error("Failed to process async AI response for chat {}: {}", chatId, e.getMessage());
+            } finally {
+                SecurityContextHolder.clearContext();
             }
         }, virtualThreadExecutor);
     }
