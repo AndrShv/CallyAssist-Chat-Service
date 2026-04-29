@@ -33,7 +33,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(ChatRestController.class)
 @TestPropertySource(properties = {
-        "AUTH_SERVICE_URL=http://localhost:8081"
+        "AUTH_SERVICE_URL=http://localhost:8081",
+        "AI_SERVICE_URL=http://localhost:8084"
 
 })
 @AutoConfigureMockMvc(addFilters = false)

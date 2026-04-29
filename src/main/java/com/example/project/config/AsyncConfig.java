@@ -13,18 +13,15 @@ import java.util.concurrent.Executors;
 @Configuration
 @EnableAsync
 public class AsyncConfig {
-    @Bean
-    public Executor taskExecutor() {
+
+    @Bean(name = "chatExecutor")
+    public Executor aiExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(5);
         executor.setMaxPoolSize(10);
         executor.setQueueCapacity(500);
-        executor.setThreadNamePrefix("ChatAsync-");
+        executor.setThreadNamePrefix("Chat-Async-");
         executor.initialize();
         return new DelegatingSecurityContextExecutor(executor);
-    }
-    @Bean
-    public ExecutorService virtualThreadExecutor() {
-        return Executors.newVirtualThreadPerTaskExecutor();
     }
 }

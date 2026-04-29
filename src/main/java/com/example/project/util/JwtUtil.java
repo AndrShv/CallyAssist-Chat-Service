@@ -85,4 +85,3 @@ public class JwtUtil {
         return UUID.fromString(userId);
     }
 }
-

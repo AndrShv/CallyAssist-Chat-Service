@@ -12,46 +12,45 @@ import com.example.project.enums.MessageType;
 import com.example.project.exceptions.ChatIsArchivedException;
 import com.example.project.exceptions.ChatNotFoundExceptions;
 import com.example.project.exceptions.UnauthorizedException;
+import com.example.project.helpers.AuthenticationCheckerServiceImpl;
+import com.example.project.helpers.HasAnyRoleCheckerService;
 import com.example.project.mappers.ChatMessageMapper;
 import com.example.project.repository.ChatMessageRepository;
 import com.example.project.repository.ChatRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
+import org.springframework.transaction.support.TransactionTemplate;
 import java.time.LocalDateTime;
-import java.util.Arrays;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
+
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class ChatMsgAsyncService {
-    private final ExecutorService virtualThreadExecutor;
+
     private final AuthClient authClient;
     private final ChatRepository chatRepository;
     private final ChatMessageRepository chatMessageRepository;
     private final AiServiceClient aiServiceClient;
-
+    private final TransactionTemplate transactionTemplate;
+    private final HasAnyRoleCheckerService hasAnyRoleCheckerService;
+    private final AuthenticationCheckerServiceImpl authenticationCheckerService;
     @Transactional
     public ChatMessageDTO sendMessage(ChatMessageDTO request) {
         log.info("Processing sendMessage for chatId={}", request.getChatId());
 
         validateRequest(request);
-        UserResponseDTO currentUser = getAuthenticatedUser();
+        UserResponseDTO currentUser = authenticationCheckerService.getAuthenticatedUser();
         UUID currentUserId = UUID.fromString(currentUser.getId());
 
         Chat chat = chatRepository.findById(request.getChatId())
                 .orElseThrow(() -> new ChatNotFoundExceptions("Chat not found"));
 
-        if (!chat.getUserId().equals(currentUserId) && !hasAnyRole("ADMIN")) {
+        if (!chat.getUserId().equals(currentUserId) && !hasAnyRoleCheckerService.hasAnyRole("ADMIN")) {
             throw new UnauthorizedException("No access to this chat");
         }
 
@@ -77,34 +76,28 @@ public class ChatMsgAsyncService {
         return ChatMessageMapper.toDTO(userMessage);
     }
 
-    private void sendAiResponseAsync(UUID chatId, String userText, UUID userId) {
-        String token = (String) SecurityContextHolder.getContext().getAuthentication().getCredentials();
 
-        CompletableFuture.runAsync(() -> {
-            log.info("Starting Async AI generation for chat {}", chatId);
-            try {
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(userId.toString(), token, null);
-                SecurityContextHolder.getContext().setAuthentication(auth);
+    @Async("chatExecutor")
+    public void sendAiResponseAsync(UUID chatId, String userText, UUID userId) {
+        try {
+            String aiReply = aiServiceClient.generateReply(userText, userId);
 
-
-                String aiReply = aiServiceClient.generateReply(userText, userId);
-
+            transactionTemplate.execute(status -> {
                 saveAssistantMessage(chatId, aiReply, userId);
+                return null;
+            });
 
-                log.info("Async AI response successfully saved for chat {}", chatId);
-            } catch (Exception e) {
-                log.error("Failed to process async AI response for chat {}: {}", chatId, e.getMessage());
-            } finally {
-                SecurityContextHolder.clearContext();
-            }
-        }, virtualThreadExecutor);
+            log.info("AI response saved for chat {}", chatId);
+
+        } catch (Exception e) {
+            log.error("AI Async Error: {}", e.getMessage(), e);
+        }
     }
 
     @Transactional
-    protected void saveAssistantMessage(UUID chatId, String reply, UUID userId) {
+    public void saveAssistantMessage(UUID chatId, String reply, UUID userId) {
         Chat chat = chatRepository.findById(chatId)
-                .orElseThrow(() -> new ChatNotFoundExceptions("Chat not found in async thread"));
+                .orElseThrow(() -> new ChatNotFoundExceptions("Chat not found"));
 
         ChatMessage assistantMessage = ChatMessage.builder()
                 .chat(chat)
@@ -137,34 +130,5 @@ public class ChatMsgAsyncService {
         }
     }
 
-    private UserResponseDTO getAuthenticatedUser() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
 
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new UnauthorizedException("JWT expired");
-        }
-
-        UserResponseDTO currentUser = authClient.getCurrentUser();
-
-        if (currentUser == null || currentUser.getId() == null || currentUser.getId().isBlank()) {
-            throw new UnauthorizedException("User not found");
-        }
-
-        return currentUser;
-    }
-
-    private boolean hasAnyRole(String... roles) {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || auth.getAuthorities() == null) {
-            return false;
-        }
-
-        return auth.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch(authority ->
-                        Arrays.stream(roles)
-                                .map(role -> "ROLE_" + role)
-                                .anyMatch(authority::equals)
-                );
-    }
 }

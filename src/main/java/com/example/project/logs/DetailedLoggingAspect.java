@@ -77,21 +77,7 @@ public class DetailedLoggingAspect {
             for (int i = 0; i < args.length; i++) {
                 String paramName = (paramNames != null && i < paramNames.length) ? paramNames[i] : "arg" + i;
                 Object arg = args[i];
-
-                if (arg == null) {
-                    log.info("{}│   • {} = null", indent, paramName);
-                } else if (arg instanceof byte[]) {
-                    log.info("{}│   • {} = byte[{}] (скрыто)", indent, paramName, ((byte[]) arg).length);
-                } else if (arg instanceof MultipartFile file) {
-                    log.info("{}│   • {} = MultipartFile: {} ({} bytes)",
-                            indent, paramName, file.getOriginalFilename(), file.getSize());
-                } else if (isSensitiveData(paramName, arg)) {
-                    log.info("{}│   • {} = [PROTECTED]", indent, paramName);
-                } else if (isSimpleType(arg)) {
-                    log.info("{}│   • {} = {}", indent, paramName, arg);
-                } else {
-                    log.info("{}│   • {} = {} {}", indent, paramName, arg.getClass().getSimpleName(), arg);
-                }
+                logValue(indent, paramName, arg); // Используем единый метод для красоты
             }
         } else {
             log.info("{}│ Параметры: нет", indent);
@@ -103,18 +89,7 @@ public class DetailedLoggingAspect {
         log.info("{}│ ✓ УСПЕШНО: {}.{}", indent, className, methodName);
 
         if (result != null) {
-            if (result instanceof byte[]) {
-                log.info("{}│ Результат: byte[{}] (скрыто)", indent, ((byte[]) result).length);
-            } else if (result instanceof MultipartFile file) {
-                log.info("{}│ Результат: MultipartFile: {} ({} bytes)",
-                        indent, file.getOriginalFilename(), file.getSize());
-            } else if (isSensitiveData("result", result)) {
-                log.info("{}│ Результат: {} [PROTECTED]", indent, result.getClass().getSimpleName());
-            } else if (isSimpleType(result)) {
-                log.info("{}│ Результат: {}", indent, result);
-            } else {
-                log.info("{}│ Результат: {} {}", indent, result.getClass().getSimpleName(), result);
-            }
+            logValue(indent, "Результат", result); // Теперь результат тоже проверяется на коллекции
         } else {
             log.info("{}│ Результат: void/null", indent);
         }
@@ -124,6 +99,32 @@ public class DetailedLoggingAspect {
         if (executionTime > 1000) {
             log.warn("{}│ ⚠ ВНИМАНИЕ: медленное выполнение!", indent);
         }
+    }
+
+    // Вспомогательный метод, который фильтрует коллекции и мапы
+    private void logValue(String indent, String label, Object arg) {
+        if (arg == null) {
+            log.info("{}│   • {} = null", indent, label);
+        } else if (arg instanceof byte[]) {
+            log.info("{}│   • {} = byte[{}] (скрыто)", indent, label, ((byte[]) arg).length);
+        } else if (arg instanceof Collection<?> collection) {
+            // КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: Вместо печати всех сообщений, пишем только размер
+            log.info("{}│   • {} = List<{}> (size: {}) [СОДЕРЖИМОЕ СКРЫТО]",
+                    indent, label, getCollectionType(collection), collection.size());
+        } else if (arg instanceof Map<?, ?> map) {
+            log.info("{}│   • {} = Map (size: {}) [СКРЫТО]", indent, label, map.size());
+        } else if (isSensitiveData(label, arg)) {
+            log.info("{}│   • {} = [PROTECTED]", indent, label);
+        } else if (isSimpleType(arg)) {
+            log.info("{}│   • {} = {}", indent, label, arg);
+        } else {
+            log.info("{}│   • {} = {} {}", indent, label, arg.getClass().getSimpleName(), arg);
+        }
+    }
+
+    private String getCollectionType(Collection<?> collection) {
+        if (collection.isEmpty()) return "Unknown";
+        return collection.iterator().next().getClass().getSimpleName();
     }
 
     private void logMethodError(Throwable e, String indent, String className,
@@ -159,22 +160,5 @@ public class DetailedLoggingAspect {
                 || obj instanceof Boolean
                 || obj instanceof Character
                 || obj.getClass().isPrimitive();
-    }
-    private void logValue(String indent, String paramName, Object arg) {
-        if (arg == null) {
-            log.info("{}│   • {} = null", indent, paramName);
-        } else if (arg instanceof byte[]) {
-            log.info("{}│   • {} = byte[{}] (скрыто)", indent, paramName, ((byte[]) arg).length);
-        } else if (arg instanceof Collection<?> collection) {
-            log.info("{}│   • {} = {} элементов (скрыто)", indent, paramName, collection.size());
-        } else if (arg instanceof Map<?, ?> map) {
-            log.info("{}│   • {} = {} элементов (скрыто)", indent, paramName, map.size());
-        } else if (isSensitiveData(paramName, arg)) {
-            log.info("{}│   • {} = [PROTECTED]", indent, paramName);
-        } else if (isSimpleType(arg)) {
-            log.info("{}│   • {} = {}", indent, paramName, arg);
-        } else {
-            log.info("{}│   • {} = {} {}", indent, paramName, arg.getClass().getSimpleName(), arg);
-        }
     }
 }
