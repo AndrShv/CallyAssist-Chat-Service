@@ -26,7 +26,7 @@ kubectl port-forward service/chat-service 8082:8082
 kubectl create secret generic chat-service-secrets \
   --from-literal=DB_PASSWORD='1111' \
   --from-literal=JWT_SECRET='SuperSecureKeyThatIsLongEnough1234567890' \
-  --from-literal=GEMINI_API_KEY='AIzaSyCa6GYlZhEm-H65lI3toFUQSMYFyEmV_zs' \
+  --from-literal=GEMINI_API_KEY='-GEMINI_API_KEY' \
   --from-literal=SMTP_PASSWORD='nghf dltk oiaf cyag' \
   --from-literal=GOOGLE_CLIENT_SECRET='--GOOGLE_CLIENT_SECRET--'
 
