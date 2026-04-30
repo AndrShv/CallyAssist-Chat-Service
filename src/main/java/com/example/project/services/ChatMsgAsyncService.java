@@ -2,6 +2,7 @@ package com.example.project.services;
 
 import com.example.project.clients.AiServiceClient;
 import com.example.project.clients.AuthClient;
+import com.example.project.dto.AiRequest;
 import com.example.project.dto.ChatMessageDTO;
 import com.example.project.dto.UserResponseDTO;
 import com.example.project.entity.Chat;
@@ -80,7 +81,9 @@ public class ChatMsgAsyncService {
     @Async("chatExecutor")
     public void sendAiResponseAsync(UUID chatId, String userText, UUID userId) {
         try {
-            String aiReply = aiServiceClient.generateReply(userText, userId);
+            AiRequest aiRequest = new AiRequest(userText, userId);
+
+            String aiReply = aiServiceClient.generateReply(aiRequest);
 
             transactionTemplate.execute(status -> {
                 saveAssistantMessage(chatId, aiReply, userId);
@@ -88,12 +91,10 @@ public class ChatMsgAsyncService {
             });
 
             log.info("AI response saved for chat {}", chatId);
-
         } catch (Exception e) {
             log.error("AI Async Error: {}", e.getMessage(), e);
         }
     }
-
     @Transactional
     public void saveAssistantMessage(UUID chatId, String reply, UUID userId) {
         Chat chat = chatRepository.findById(chatId)

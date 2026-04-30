@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: chat-service
-          image: chat-service:v2
+          image: chat-service:v5
           ports:
             - containerPort: 8082
 
