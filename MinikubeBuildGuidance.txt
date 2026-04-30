@@ -28,7 +28,7 @@ kubectl create secret generic chat-service-secrets \
   --from-literal=JWT_SECRET='SuperSecureKeyThatIsLongEnough1234567890' \
   --from-literal=GEMINI_API_KEY='-GEMINI_API_KEY' \
   --from-literal=SMTP_PASSWORD='nghf dltk oiaf cyag' \
-  --from-literal=GOOGLE_CLIENT_SECRET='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'
+  --from-literal=GOOGLE_CLIENT_SECRET='--GOOGLE_CLIENT_SECRET--' \
   --from-literal=RABBIT_PASSWORD='guest'
 
 # Что б обновить секреты, удаляем старые и создаем новые с обновленными значениями. Важно: при удалении секрета, все поды, которые его используют, могут перестать работать, пока не будут перезапущены с новым секретом. Поэтому после обновления секрета, рекомендуется перезапустить поды, чтобы они начали использовать новые значения.
