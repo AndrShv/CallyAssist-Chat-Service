@@ -10,7 +10,7 @@ data:
 
 
   # --- Server ---
-  SERVER_PORT: "8081"
+  SERVER_PORT: "8082"
 
   # --- Database ---
   DB_USERNAME: "root"
