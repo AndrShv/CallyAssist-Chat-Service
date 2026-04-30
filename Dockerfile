@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y \
 
 WORKDIR /app
 
-COPY target/Cally-Mobile-Chat-Service-1.0-SNAPSHOT.jarr app.jar
+COPY target/Cally-Mobile-Chat-Service-1.0-SNAPSHOT.jar app.jar
 EXPOSE 8082
 
 ENTRYPOINT ["java", "-Djava.awt.headless=true", "-jar", "app.jar"]
