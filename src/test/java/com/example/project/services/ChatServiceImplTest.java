@@ -10,6 +10,9 @@ import com.example.project.enums.ChatCircumstances;
 import com.example.project.enums.Role;
 import com.example.project.enums.SubscriptionPlan;
 import com.example.project.exceptions.*;
+import com.example.project.helpers.AuthenticationCheckerServiceImpl;
+import com.example.project.helpers.HasAnyRoleCheckerService;
+import com.example.project.helpers.ValidatorServiceImpl;
 import com.example.project.repository.ChatRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,10 +42,22 @@ class ChatServiceImplTest {
     @InjectMocks
     private ChatServiceImpl chatService;
 
+
+
+    @Mock
+    private HasAnyRoleCheckerService hasAnyRoleCheckerService;
+
+    @Mock
+    private ValidatorServiceImpl validatorServiceImpl;
+
+    @Mock
+    private AuthenticationCheckerServiceImpl authenticationCheckerService;
+
     private UUID userId;
     private UUID chatId;
     private UserResponseDTO currentUser;
     private SubscriptionInfoDTO subscriptionInfo;
+
     private Chat chat;
     private ChatDTO chatDTO;
 
@@ -86,24 +101,16 @@ class ChatServiceImplTest {
     }
 
     private void mockAuthAsUser() {
-        var auth = new UsernamePasswordAuthenticationToken(
-                "user",
-                null,
-                List.of(new SimpleGrantedAuthority("ROLE_USER"))
-        );
-        SecurityContextHolder.getContext().setAuthentication(auth);
-        when(authClient.getCurrentUser()).thenReturn(currentUser);
+        lenient().when(authClient.getCurrentUser()).thenReturn(currentUser);
+        when(authenticationCheckerService.getAuthenticatedUser()).thenReturn(currentUser);
     }
 
     private void mockAuthAsAdmin() {
-        currentUser.setRole(String.valueOf(Role.ADMIN));
-        var auth = new UsernamePasswordAuthenticationToken(
-                "admin",
-                null,
-                List.of(new SimpleGrantedAuthority("ROLE_ADMIN"))
-        );
-        SecurityContextHolder.getContext().setAuthentication(auth);
-        when(authClient.getCurrentUser()).thenReturn(currentUser);
+        currentUser.setRole("ADMIN");
+
+        when(authenticationCheckerService.getAuthenticatedUser()).thenReturn(currentUser);
+
+        when(hasAnyRoleCheckerService.hasAnyRole("ADMIN")).thenReturn(true);
     }
 
     // =========================================================
@@ -124,9 +131,14 @@ class ChatServiceImplTest {
     }
     @Test
     void createChat_shouldThrowWhenTitleIsBlank() {
+
         chatDTO.setTitle(" ");
+        doThrow(new IllegalArgumentException("Title cannot be blank"))
+                .when(validatorServiceImpl).validateChatRequest(chatDTO);
 
         assertThrows(IllegalArgumentException.class, () -> chatService.createChat(chatDTO));
+
+        verify(authenticationCheckerService, never()).getAuthenticatedUser();
         verify(chatRepository, never()).save(any());
     }
 
@@ -136,25 +148,32 @@ class ChatServiceImplTest {
         subscriptionInfo.setActive(false);
         when(authClient.getSubscriptionInfo(userId)).thenReturn(subscriptionInfo);
 
+        doThrow(new UserIsNotActiveException("User is not active"))
+                .when(validatorServiceImpl).validateUserSubscription(subscriptionInfo);
+
         assertThrows(UserIsNotActiveException.class, () -> chatService.createChat(chatDTO));
+
         verify(chatRepository, never()).save(any());
     }
-
     @Test
     void createChat_shouldThrowWhenUnauthorized() {
-        SecurityContextHolder.clearContext();
+        when(authenticationCheckerService.getAuthenticatedUser())
+                .thenThrow(new UnauthorizedException("User is not authorized"));
 
-        assertThrows(UnauthorizedException.class, () -> chatService.createChat(chatDTO));
+        assertThrows(UnauthorizedException.class, () ->
+                chatService.createChat(chatDTO)
+        );
+
         verify(chatRepository, never()).save(any());
     }
-
     @Test
     void createChat_shouldThrowWhenUserHasNoRole() {
-        var auth = new UsernamePasswordAuthenticationToken("user", null, List.of());
-        SecurityContextHolder.getContext().setAuthentication(auth);
-        when(authClient.getCurrentUser()).thenReturn(currentUser);
+        when(authenticationCheckerService.getAuthenticatedUser())
+                .thenThrow(new RoleIsNotExistingException("Role not found"));
 
-        assertThrows(RoleIsNotExistingException.class, () -> chatService.createChat(chatDTO));
+        assertThrows(RoleIsNotExistingException.class, () ->
+                chatService.createChat(chatDTO)
+        );
         verify(chatRepository, never()).save(any());
     }
 
@@ -196,12 +215,16 @@ class ChatServiceImplTest {
     void updateChat_shouldThrowWhenInactiveUser() {
         mockAuthAsUser();
         when(chatRepository.findById(chatId)).thenReturn(Optional.of(chat));
+
         subscriptionInfo.setActive(false);
         when(authClient.getSubscriptionInfo(userId)).thenReturn(subscriptionInfo);
 
+        doThrow(new UserIsNotActiveException("User is not active"))
+                .when(validatorServiceImpl).validateUserSubscription(subscriptionInfo);
         assertThrows(UserIsNotActiveException.class, () -> chatService.updateChat(chatDTO));
-    }
 
+        verify(chatRepository, never()).save(any());
+    }
     @Test
     void updateChat_shouldAllowAdmin() {
         mockAuthAsAdmin();

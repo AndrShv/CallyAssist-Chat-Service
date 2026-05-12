@@ -28,4 +28,5 @@ public class HasAnyRoleCheckerService {
                                 .anyMatch(authority::equals)
                 );
     }
+
 }

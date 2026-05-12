@@ -15,6 +15,7 @@ import com.example.project.exceptions.ChatNotFoundExceptions;
 import com.example.project.exceptions.UnauthorizedException;
 import com.example.project.helpers.AuthenticationCheckerServiceImpl;
 import com.example.project.helpers.HasAnyRoleCheckerService;
+import com.example.project.helpers.ValidatorServiceImpl;
 import com.example.project.mappers.ChatMessageMapper;
 import com.example.project.repository.ChatMessageRepository;
 import com.example.project.repository.ChatRepository;
@@ -40,11 +41,12 @@ public class ChatMsgAsyncService {
     private final TransactionTemplate transactionTemplate;
     private final HasAnyRoleCheckerService hasAnyRoleCheckerService;
     private final AuthenticationCheckerServiceImpl authenticationCheckerService;
+    private final ValidatorServiceImpl validatorServiceImpl;
     @Transactional
     public ChatMessageDTO sendMessage(ChatMessageDTO request) {
         log.info("Processing sendMessage for chatId={}", request.getChatId());
 
-        validateRequest(request);
+        validatorServiceImpl.validateChatMessageRequest(request);
         UserResponseDTO currentUser = authenticationCheckerService.getAuthenticatedUser();
         UUID currentUserId = UUID.fromString(currentUser.getId());
 
@@ -117,19 +119,7 @@ public class ChatMsgAsyncService {
         chatRepository.save(chat);
     }
 
-    private void validateRequest(ChatMessageDTO request) {
-        if (request == null) {
-            throw new IllegalArgumentException("Request cannot be null");
-        }
 
-        if (request.getChatId() == null) {
-            throw new IllegalArgumentException("Chat ID is required");
-        }
-
-        if (request.getMessage() == null || request.getMessage().isBlank()) {
-            throw new IllegalArgumentException("Message cannot be empty");
-        }
-    }
 
 
 }
