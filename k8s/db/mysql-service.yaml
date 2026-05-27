@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-chat-service
+spec:
+  selector:
+    app: mysql-chat
+  ports:
+    - port: 3306
+      targetPort: 3306
+  type: ClusterIP

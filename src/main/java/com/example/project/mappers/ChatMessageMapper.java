@@ -1,6 +1,7 @@
-package com.example.project.mapper;
+package com.example.project.mappers;
 
 import com.example.project.dto.ChatMessageDTO;
+import com.example.project.entity.Chat;
 import com.example.project.entity.ChatMessage;
 
 public class ChatMessageMapper {
@@ -8,7 +9,7 @@ public class ChatMessageMapper {
     public static ChatMessageDTO toDTO(ChatMessage message) {
         return ChatMessageDTO.builder()
                 .id(message.getId())
-                .chatId(message.getChatId())
+                .chatId(message.getChat() != null ? message.getChat().getId() : null)
                 .message(message.getMessage())
                 .messageStatus(message.getMessageStatus())
                 .msgcount(message.getMsgcount())
@@ -20,9 +21,17 @@ public class ChatMessageMapper {
     }
 
     public static ChatMessage toEntity(ChatMessageDTO dto) {
+        Chat chat = null;
+
+        if (dto.getChatId() != null) {
+            chat = Chat.builder()
+                    .id(dto.getChatId())
+                    .build();
+        }
+
         return ChatMessage.builder()
                 .id(dto.getId())
-                .chatId(dto.getChatId())
+                .chat(chat)
                 .message(dto.getMessage())
                 .messageStatus(dto.getMessageStatus())
                 .msgcount(dto.getMsgcount())
